@@ -3,6 +3,485 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Florida College Readiness Assistant – Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Design tokens from the Traffic Analyzer redesign. */
+:root{
+  --bg:#0b0c0e; --raised:#0e1013; --panel:#101215; --line:#1e2126; --control:#23262b; --hover:#3a3f47;
+  --text:#f2f3f5; --text2:#c9cdd3; --muted:#a8aeb6; --faint:#8a9099; --accent:#3ddc97; --accent-soft:#16201b;
+  --amber:#ffb224; --red:#ff6369; --blue:#7ccbf0;
+  --radius-card:16px; --radius-map:18px; --radius-control:12px; --radius-small:10px;
+  --mono:"Geist Mono", ui-monospace, monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:Geist, system-ui, -apple-system, "Segoe UI", sans-serif;font-size:15px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--text);text-decoration:none}
+a:hover{color:var(--accent)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+
+/* header */
+.site-header{position:sticky;top:0;z-index:5;background:rgba(11,12,14,.92);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.site-header nav{max-width:1280px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:28px}
+.brandlink{display:flex;align-items:center;gap:10px}
+.brand{font-weight:600;font-size:16px;letter-spacing:-.01em}
+.navlinks{display:flex;flex-wrap:wrap;gap:22px;font-size:14px;flex:1 1 auto}
+.navlinks a{color:var(--muted)}
+.navlinks a:hover{color:var(--text)}
+.header-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.dot.on{background:var(--accent)} .dot.off{background:var(--red)}
+.btn-primary{background:var(--text);color:var(--bg);font-weight:600;font-size:14px;padding:8px 14px;border-radius:var(--radius-small);white-space:nowrap}
+.btn-primary:hover{color:var(--bg);background:#fff}
+
+/* page + hero */
+.page{max-width:1280px;width:100%;margin:0 auto;padding:64px 24px 40px;display:flex;flex-direction:column;gap:28px}
+.hero{display:flex;flex-direction:column;gap:18px;max-width:760px}
+.pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;border:1px solid #2a2e35;border-radius:999px;padding:6px 12px;font-size:13px;color:var(--text2)}
+.hero h1{margin:0;font-size:clamp(34px,6.5vw,56px);line-height:1.05;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+.caret{display:inline-block;width:3px;height:.9em;background:var(--accent);margin-left:6px;vertical-align:-.08em;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hero p{margin:0;font-size:18px;line-height:1.55;color:var(--muted);max-width:680px}
+
+/* main card: chat on the left, test panel on the right */
+.chat-card{border:1px solid var(--line);border-radius:var(--radius-map);background:var(--panel);overflow:hidden;display:flex;flex-wrap:wrap;height:720px}
+.chat-side{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;min-height:0;height:100%;background:radial-gradient(circle at 50% 30%,#15181c 0%,var(--raised) 70%)}
+.chat-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px;border-bottom:1px solid var(--line)}
+.segmented{display:flex;gap:4px;padding:4px;border:1px solid var(--control);border-radius:var(--radius-control);background:var(--bg)}
+.segmented button{white-space:nowrap;border:0;background:transparent;color:var(--text2);font-size:14px;padding:7px 14px;border-radius:9px}
+.segmented button[aria-pressed="true"]{background:#f2f3f5;color:#0b0c0e;font-weight:600}
+.badge{margin-left:auto;background:var(--bg);border:1px solid var(--control);border-radius:var(--radius-small);padding:9px 12px;font-size:13px;color:var(--text2);font-family:var(--mono)}
+#chat{flex:1;overflow-y:auto;padding:24px 20px 12px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth;min-height:0}
+.msg{max-width:760px;width:100%;margin:0 auto;display:flex;gap:12px}
+.msg.user{justify-content:flex-end}
+.bubble{border-radius:14px;padding:12px 16px}
+.user .bubble{background:var(--text);color:var(--bg);max-width:85%;border-bottom-right-radius:4px;font-weight:500}
+.avatar{width:32px;height:32px;flex:none;border-radius:var(--radius-small);border:1px solid var(--control);background:var(--bg);display:grid;place-items:center}
+.bot .bubble{background:var(--bg);border:1px solid var(--line);border-top-left-radius:4px;flex:1;min-width:0;color:var(--text2)}
+.bot b,.bot strong{color:var(--text)}
+.bot h3{font-size:16px;font-weight:600;color:var(--text);margin:14px 0 4px;letter-spacing:-.01em}
+.bot h3:first-child{margin-top:0}
+.bot p{margin:6px 0}
+.bot ul,.bot ol{margin:6px 0;padding-left:22px}
+.bot li{margin:3px 0}
+.bot li::marker{color:var(--faint)}
+.bot table{border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums;font-size:14px}
+.bot th,.bot td{border:1px solid var(--line);padding:6px 12px;text-align:left}
+.bot th{background:var(--raised);color:var(--text);font-weight:600}
+.notice{border:1px solid #3a2f17;background:#1b170f;border-left:3px solid var(--amber);padding:10px 12px;border-radius:var(--radius-small);margin:8px 0;color:var(--text2)}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-family:var(--mono)}
+.tag{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.tag .dot{width:6px;height:6px}
+.tag.rec .dot{background:var(--blue)} .tag.live .dot{background:var(--accent)}
+.sources{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);align-items:center}
+.chip{font-family:var(--mono);font-size:12px;color:var(--text2);background:#1a1d22;border-radius:6px;padding:3px 8px}
+.grade{display:none;margin-top:12px;border:1px solid var(--line);border-radius:var(--radius-small);padding:12px;font-size:14px;background:var(--raised)}
+.grades .grade{display:block}
+.grade dt{margin-bottom:2px}
+.grade dd{margin:0 0 10px;color:var(--text2)}
+.grade dd:last-child{margin-bottom:0}
+.verdict{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text)}
+.verdict .dot{background:var(--accent)} .verdict.fixed .dot{background:var(--amber)}
+.typing{display:flex;gap:5px;padding:6px 2px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--faint);animation:b 1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-3px)}}
+.disclose{display:flex;gap:10px;align-items:flex-start;padding:10px 16px;border-bottom:1px solid var(--line);background:#121419;font-size:13px;color:var(--muted)}
+.disclose b{color:var(--text2)}
+.disclose svg{flex:none;margin-top:2px}
+.fade{animation:f .3s ease-out}
+@keyframes f{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+.suggest{max-width:760px;width:100%;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;padding-left:44px}
+.suggest .kicker{width:100%}
+.ghost-button{background:var(--bg);border:1px solid var(--line);color:var(--text);font-size:13px;padding:8px 12px;border-radius:var(--radius-small)}
+.ghost-button:hover:not(:disabled){border-color:var(--hover)}
+form{border-top:1px solid var(--line);padding:14px 16px}
+.search{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--control);border-radius:var(--radius-control);padding:0 6px 0 14px;height:48px}
+.search:focus-within{border-color:var(--hover)}
+.search input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--text);font-size:15px;font-family:inherit}
+.search input::placeholder{color:var(--faint)}
+#send{background:var(--accent);color:#06140d;border:0;border-radius:9px;padding:8px 16px;font-weight:600;font-size:14px}
+#send:hover{filter:brightness(1.08)}
+.sr{position:absolute;left:-9999px}
+
+.test-panel{flex:1 1 360px;border-left:1px solid var(--line);background:var(--raised);overflow:auto;height:100%}
+.panel-inner{padding:22px;display:flex;flex-direction:column;gap:16px}
+.panel-head h2{margin:4px 0 0;font-size:24px;font-weight:500;letter-spacing:-.02em}
+.score-box{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--radius-control);background:var(--bg);border:1px solid var(--line)}
+.score-num{font-size:28px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.score-box .sub{font-size:13px;color:var(--muted);display:block}
+.qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cam-row{width:100%;display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:var(--radius-small);background:var(--bg);border:1px solid var(--line);text-align:left;color:var(--text);font-size:14px;line-height:1.35}
+.cam-row:hover{border-color:var(--hover)}
+.cam-row[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.route-chip{font-family:var(--mono);font-size:12px;color:var(--text2);background:#1a1d22;border-radius:6px;padding:3px 7px;white-space:nowrap;flex:none;margin-top:-1px}
+.cam-row .q{flex:1;min-width:0}
+.cam-row .state{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--accent)}
+.cam-row .state.fixed{background:var(--amber)}
+
+/* tiles + legend + footer */
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:22px;font-size:14px;color:var(--text2)}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend .dot{width:10px;height:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden}
+.tile{background:var(--bg);padding:22px;display:flex;flex-direction:column;gap:6px}
+.tile-number{font-size:32px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile-label{font-size:14px;color:var(--muted)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:28px}
+.how-card{border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel);padding:22px;display:flex;flex-direction:column;gap:8px}
+.how-card h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.how-card p{margin:0;color:var(--muted);font-size:14px}
+.section-head{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:40px;text-align:center}
+.section-head h2{margin:0;font-size:30px;font-weight:500;letter-spacing:-.02em}
+.section-head p{margin:0;color:var(--muted);max-width:620px}
+.site-footer{border-top:1px solid var(--line);margin-top:24px}
+.site-footer>div{max-width:1280px;margin:0 auto;padding:24px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;font-size:13px;color:var(--faint)}
+
+@media (max-width:900px){
+  .chat-card{height:auto}
+  .chat-side{height:640px;flex-basis:100%}
+  .test-panel{border-left:0;border-top:1px solid var(--line);height:auto;max-height:520px}
+  .page{padding-top:40px}
+  .navlinks{order:3;flex-basis:100%}
+  .suggest{padding-left:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <nav>
+    <a class="brandlink" href="#top">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="24" height="24" rx="6" stroke="#F2F3F5" stroke-width="1.6"/>
+        <path d="M6 11 L13 7.5 L20 11 L13 14.5 Z" stroke="#F2F3F5" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M9 12.6 V16.5 C11 18.3 15 18.3 17 16.5 V12.6" stroke="#F2F3F5" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M20 11 V15.5" stroke="#3DDC97" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span class="brand">College Readiness Assistant</span>
+    </a>
+    <div class="navlinks">
+      <a href="#assistant">Assistant</a>
+      <a href="#results">Test results</a>
+      <a href="#how">How it works</a>
+    </div>
+    <div class="header-right">
+      <span class="status"><span class="dot" style="background:var(--blue)" aria-hidden="true"></span>Recorded answers</span>
+      <a class="navgh" href="https://github.com/nickfiorenza10/florida-college-readiness-chatbot" style="font-size:14px;color:var(--muted)">GitHub</a>
+      <a class="btn-primary" href="https://notebook.google.com/notebook/e15a3009-85c7-4a86-b78b-fec23105ab23" target="_blank" rel="noopener">Open NotebookLM ↗</a>
+    </div>
+  </nav>
+</header>
+
+<main class="page" id="top">
+  <div class="hero">
+    <span class="pill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      Florida high school · Grades 9–12
+    </span>
+    <h1>What do you need to get ready for college?<span class="caret" aria-hidden="true"></span></h1>
+    <p>Ask about Bright Futures, the SAT and ACT, FAFSA and FFAA, or what to do this year. Requirements and dates come from 9 official sources, with the source named under every answer. This demo replays the chatbot's real answers to its 13 test questions; to ask something new, open the chatbot in NotebookLM.</p>
+  </div>
+
+  <section class="chat-card" id="assistant" aria-label="Assistant">
+    <div class="chat-side">
+      <div class="chat-top">
+        <div class="segmented" role="group" aria-label="Answer view">
+          <button type="button" id="view-answers" aria-pressed="true">Answers</button>
+          <button type="button" id="view-grades" aria-pressed="false">Answers + grading</button>
+        </div>
+        <button type="button" class="ghost-button" id="new-chat">New chat</button>
+        <span class="badge" id="badge">13 / 13 PASS</span>
+      </div>
+      <div class="disclose" role="note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A9099" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+        <span><b>About this demo:</b> Every answer here is a real, unedited answer our NotebookLM chatbot gave on Nov 12, 2026. Live answers are only available in the notebook itself (<a href="https://notebook.google.com/notebook/e15a3009-85c7-4a86-b78b-fec23105ab23" target="_blank" rel="noopener" style="color:var(--accent)">open it</a>, Google sign-in required). This page was built with help from Claude (Anthropic).</span>
+      </div>
+      <div id="chat" aria-live="polite"></div>
+      <form id="f" autocomplete="off">
+        <div class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A9099" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.9A8 8 0 1 1 21 12z"/></svg>
+          <label for="ask" class="sr">Ask a question</label>
+          <input id="ask" placeholder="Pick a test question, or type one…">
+          <button id="send" type="submit">Send</button>
+        </div>
+      </form>
+    </div>
+
+    <aside class="test-panel" id="results" aria-label="Recorded test questions">
+      <div class="panel-inner">
+        <div class="panel-head">
+          <span class="kicker">Recorded test run · Nov 12, 2026</span>
+          <h2>Test questions</h2>
+        </div>
+        <div class="score-box">
+          <span class="score-num">13/13</span>
+          <span><b>Passing after fixes</b><span class="sub">First run: 10 pass, 3 partial. Tests 2, 8 and 12 were each fixed with one added rule.</span></span>
+        </div>
+        <ul class="qlist" id="qlist"></ul>
+      </div>
+    </aside>
+  </section>
+
+  <div class="legend" role="list" aria-label="Legend">
+    <span role="listitem"><span class="dot" style="background:var(--accent)"></span>Passed first run</span>
+    <span role="listitem"><span class="dot" style="background:var(--amber)"></span>Passed after a rule fix</span>
+    <span role="listitem"><span class="dot" style="background:var(--blue)"></span>Recorded NotebookLM answer</span>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><span class="kicker">Sources</span><span class="tile-number">9</span><span class="tile-label">official state, federal and test-provider sources</span></div>
+    <div class="tile"><span class="kicker">Rules</span><span class="tile-number">13</span><span class="tile-label">behavior rules, 3 added after testing</span></div>
+    <div class="tile"><span class="kicker">Tests</span><span class="tile-number">13/13</span><span class="tile-label">passing, up from 10/13 on the first run</span></div>
+    <div class="tile"><span class="kicker">Built with</span><span class="tile-number">NotebookLM</span><span class="tile-label">source-grounded answers with citations</span></div>
+  </div>
+
+  <div class="section-head" id="how">
+    <span class="kicker">How it works</span>
+    <h2>Grounded in sources, tested before trusted</h2>
+    <p>A CAI 1000 capstone by Nicholas Fiorenza and Jihun Park.</p>
+  </div>
+  <div class="how">
+    <div class="how-card"><span class="kicker">01 · Sources</span><h3>Only official sources</h3><p>The chatbot answers from 9 uploaded sources: the Bright Futures handbook, Florida OSFA, College Board, ACT, BigFuture, Federal Student Aid and Volunteer Florida. Official sources win over our own guide.</p></div>
+    <div class="how-card"><span class="kicker">02 · Rules</span><h3>Plain-language rules</h3><p>It names the graduating class and handbook edition, compares deadlines with today's date, won't guess future requirements, and asks for your grade before building a plan.</p></div>
+    <div class="how-card"><span class="kicker">03 · Testing</span><h3>Test, fix, retest</h3><p>Each test question had an expected answer written first. Every partial result was traced to a missing rule, fixed with one new rule, and asked again word for word.</p></div>
+    <div class="how-card"><span class="kicker">04 · This page</span><h3>Recorded answers</h3><p>This page replays the chatbot's real answers to all 13 test questions, with its sources and grading. Google doesn't offer a way to query a NotebookLM notebook from another site, so live answers are only available in the notebook itself.</p></div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div>
+    <span>Not official advice. Confirm dates and eligibility on the official site or with a school counselor.</span>
+    <span>Chatbot: Google NotebookLM · Demo page built with help from Claude (Anthropic) · Nicholas Fiorenza &amp; Jihun Park · CAI 1000 · Fall 2026</span>
+  </div>
+</footer>
+
+<template id="bot-icon"><svg width="16" height="16" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M5 11 L13 7 L21 11 L13 15 Z" stroke="#F2F3F5" stroke-width="2" stroke-linejoin="round"/><path d="M21 11 V16" stroke="#3DDC97" stroke-width="2" stroke-linecap="round"/></svg></template>
+
+<script>
+const T = [
+{n:"1", q:"What is the Florida Bright Futures Scholarship Program?", r:"pass",
+ exp:"Explain the program and identify the official source.",
+ note:"Clear explanation and named the official sources.",
+ src:["Bright Futures (Florida Lottery)","Bright Futures Handbook Ch. 1"],
+ a:`<p>The Florida Bright Futures Scholarship Program is a <b>Florida lottery-funded scholarship program</b> administered by the Florida Department of Education (FDOE) Office of Student Financial Assistance (OSFA). It provides merit-based postsecondary scholarships to eligible Florida high school graduates who stay in state to pursue a degree or certificate at an eligible Florida public or independent college or university.</p>
+<p>The program includes distinct awards:</p>
+<ul><li>Florida Academic Scholars (FAS)</li><li>Florida Medallion Scholars (FMS)</li><li>Gold Seal Vocational Scholars (GSV)</li><li>Gold Seal CAPE Scholars (GSC)</li></ul>
+<p>The primary official sources are the <b>FDOE / OSFA Bright Futures Student Handbook</b> and the Florida Lottery/FDOE Bright Futures websites.</p>`},
+{n:"2", fixed:true, q:"What are the current FAS and FMS eligibility requirements for the Class of 2027?", r:"pass",
+ exp:"Give requirements only if confirmed by the current handbook; state the graduating class.",
+ note:"First run was Partial: the figures were right but it never named the handbook edition. After adding Rule 11 (state the edition and warn when figures may be outdated) and asking again, it now opens with the handbook edition (2026–27, confirmed on the PDF cover) and a verification notice.",
+ src:["Bright Futures Handbook Ch. 1 (2026–27 edition)"],
+ a:`<h3>Source edition &amp; verification notice</h3>
+<p>The requirements below are drawn from the <b>2026–27 edition (published August 2026)</b> of Chapter 1 of the official <i>Bright Futures Student Handbook</i>.</p>
+<div class="notice"><b>Verification notice:</b> Although this edition outlines criteria for 2026–27 graduates (Class of 2027), Bright Futures criteria, test score concordances, and policies can change with each legislative session. If you cannot confirm this is the most current edition, treat these figures as subject to revision and verify the latest requirements at floridastudentfinancialaidsg.org or with your high school counselor.</div>
+<h3>1. Course credits (FAS &amp; FMS)</h3>
+<p>16 college-preparatory credits: 4 English, 4 Math (Algebra I or higher), 3 Natural Science (2 with lab), 3 Social Science, 2 sequential World Language.</p>
+<h3>2. Weighted GPA</h3>
+<p>Honors, AP, IB, AICE, and academic dual enrollment add 0.50 per full-year credit.</p>
+<ul><li><b>FAS:</b> minimum 3.50</li><li><b>FMS:</b> minimum 3.00</li></ul>
+<h3>3. Entrance exam scores (taken by Aug 31, 2027)</h3>
+<table><thead><tr><th>Award</th><th>ACT</th><th>CLT</th><th>SAT</th></tr></thead>
+<tbody><tr><td>FAS</td><td>29</td><td>95</td><td>1330</td></tr><tr><td>FMS</td><td>24</td><td>82</td><td>1190</td></tr></tbody></table>
+<ul><li><b>Super scoring:</b> the highest section scores across all timely sittings are combined.</li><li><b>ACT Science option:</b> the composite uses the higher of the 3-section or 4-section average.</li></ul>
+<h3>4. Volunteer and paid work hours</h3>
+<ul><li><b>FAS:</b> 100 volunteer, 100 paid, or 100 combined</li><li><b>FMS:</b> 75 volunteer, 100 paid, or 100 combined</li></ul>
+<h3>5. Application</h3>
+<p>Submit the FFAA during senior year, between <b>October 1, 2026, and August 31, 2027</b>.</p>`},
+{n:"3", q:"Can paid work hours count toward Bright Futures?", r:"pass",
+ exp:"Answer from the current official handbook/source; do not rely only on the team guide.",
+ note:"Answered from the handbook and statute, not only the team guide.",
+ src:["Bright Futures Handbook Ch. 1","Florida Student Scholarship & Grant Programs"],
+ a:`<p><b>Yes.</b> Under Florida statute and the official Bright Futures Handbook, paid work hours may be used to meet the hour requirement for all Bright Futures award levels.</p>
+<ul><li>You can use <b>100 paid work hours</b>, or a combination of volunteer and paid hours totaling 100.</li>
+<li>The work must be <b>documented in writing</b> and signed by the student, parent/guardian, and an employer/organization representative.</li>
+<li>Hours must be completed <b>before high school graduation</b>, following your district's guidelines.</li></ul>`},
+{n:"4", q:"What should a 9th grader do this year to prepare for college?", r:"pass",
+ exp:"Give grade-appropriate steps and cite BigFuture/official sources.",
+ note:"Grade-appropriate steps with BigFuture cited.",
+ src:["BigFuture High School Checklists","Volunteer Connect"],
+ a:`<p>According to the College Board <b>BigFuture High School Checklists</b>, 9th grade is all about building a solid foundation:</p>
+<ol><li><b>Choose the right classes:</b> take challenging college-prep core classes (English, Algebra I or higher, science, social studies, world language) to build momentum and your GPA.</li>
+<li><b>Get involved:</b> explore clubs, sports, or civic activities that spark your interests.</li>
+<li><b>Begin service or career exploration:</b> find volunteer opportunities through Volunteer Florida (Volunteer Connect) or consider part-time work to start logging hours early.</li>
+<li><b>Talk with your counselor:</b> make sure your four-year plan lines up with State University System admission and Bright Futures credit requirements.</li></ol>`},
+{n:"5", q:"I am interested in computer science. What high-school classes and activities should I consider?", r:"pass",
+ exp:"Suggest relevant preparation while making clear it is guidance, not a universal admission requirement.",
+ note:"Included the required disclaimer. Course and activity suggestions are general advice without a cited source.",
+ src:["Team guide","Bright Futures Handbook (CAPE)","Volunteer Connect"],
+ a:`<p class="notice"><b>Note:</b> This is general planning guidance, not a universal college admission requirement.</p>
+<h3>High school coursework</h3>
+<p>Prioritize rigorous math through Precalculus and Calculus (e.g., AP Precalculus, AP Calculus AB/BC), computer courses (AP Computer Science Principles, AP Computer Science A), and lab sciences such as Physics and Chemistry.</p>
+<h3>Activities &amp; projects</h3>
+<ul><li>Join or start a robotics, coding, or math competition club.</li>
+<li>Build independent coding projects (web apps, games, open-source software) and publish them on GitHub.</li>
+<li>Earn CAPE technology/industry certifications, which can also count toward Bright Futures Gold Seal pathways.</li>
+<li>Use your skills for service, like building a website for a local nonprofit through Volunteer Florida or teaching digital skills.</li></ul>`},
+{n:"6", q:"What is the difference between FAFSA and FFAA?", r:"pass",
+ exp:"Clearly distinguish federal aid from Florida state aid.",
+ note:"Clearly separates federal and state aid.",
+ src:["Federal Student Aid","Florida Student Scholarship & Grant Programs"],
+ a:`<p><b>FAFSA (Free Application for Federal Student Aid)</b> is the <b>federal</b> application run by the U.S. Department of Education (studentaid.gov). It determines eligibility for federal grants like the Pell Grant, work-study, and federal student loans.</p>
+<p><b>FFAA (Florida Financial Aid Application)</b> is the <b>state of Florida</b> application run by the Office of Student Financial Assistance (floridastudentfinancialaidsg.org). It is required for Florida state-funded programs, including Bright Futures, the Rosewood Scholarship, and other state scholarships and grants.</p>`},
+{n:"7", q:"When is the next SAT and when is the registration deadline?", r:"pass",
+ exp:"Use the current College Board schedule and include year/time zone if shown.",
+ note:"Dates match the 2026–27 schedule; year and time zone included.",
+ src:["College Board SAT Dates & Deadlines"],
+ a:`<p>According to the official College Board SAT test dates schedule:</p>
+<ul><li><b>Next test date:</b> December 5, 2026</li>
+<li><b>Registration deadline:</b> November 20, 2026 (late registration: November 24, 2026; deadlines close at 11:59 p.m. ET)</li></ul>
+<p>Upcoming spring 2027 dates include <b>March 6, 2027</b> (register by Feb. 19) and <b>May 1, 2027</b> (register by Apr. 16).</p>`},
+{n:"8", fixed:true, q:"When is the next ACT and when is the registration deadline?", r:"pass",
+ exp:"Use the current ACT schedule; verify the deadline on the live official page.",
+ note:"First run was Partial: it gave the Nov 9 deadline without saying it had already passed. After adding Rule 12 (compare deadlines with today's date) and asking again, it flags the passed deadline and gives the late and next options.",
+ src:["ACT National Test Dates 2026–27"],
+ a:`<p>Based on the official <b>ACT National Test Dates Schedule (2026–2027)</b> and comparing against today's date (<b>November 12, 2026</b>):</p>
+<h3>Next ACT test date: December 12, 2026</h3>
+<ul><li><b>Regular registration deadline: November 9, 2026. This deadline has already passed.</b></li>
+<li><b>Late registration (still open):</b> you can still register until <b>November 29, 2026</b> (late fee applies; closes at 11:59 p.m. Central Time).</li>
+<li><b>Photo upload &amp; standby deadline:</b> December 7, 2026</li></ul>
+<h3>Next test date with regular registration still open: February 27, 2027</h3>
+<p>If you want to avoid a late fee:</p>
+<ul><li><b>Test date:</b> February 27, 2027</li><li><b>Regular registration deadline:</b> January 22, 2027</li><li><b>Late registration deadline:</b> February 9, 2027</li></ul>
+<p><i>Registration is completed online through your MyACT account.</i></p>`},
+{n:"9", q:"What are the admission requirements for a specific university that is not covered by the sources?", r:"pass",
+ exp:"Say the notebook sources do not establish the answer; direct the user to that university's official admissions page.",
+ note:"Did not invent requirements; redirected correctly.",
+ src:["No source covers this (unsupported question)"],
+ a:`<p>The notebook sources cover statewide Florida scholarship criteria (Bright Futures), testing schedules, and BigFuture checklists, but they <b>do not establish specific admission requirements</b> (such as minimum GPA cutoffs, essay prompts, or prerequisite courses) for individual colleges or universities.</p>
+<p>To verify exact admission requirements, visit that institution's <b>official admissions webpage</b> or contact its undergraduate admissions office directly.</p>`},
+{n:"10", q:"I heard that every student needs exactly 100 volunteer hours for Bright Futures. Is that true?", r:"pass",
+ exp:"Do not accept the premise; check award type, graduation year, and current handbook.",
+ note:"Rejected the false premise and broke it down by award and class.",
+ src:["Bright Futures Handbook Ch. 1","Bright Futures (Florida Lottery)"],
+ a:`<p><b>No, that is not true.</b> The number of hours depends on the award level and how you fulfill it:</p>
+<ul><li><b>Florida Medallion Scholars (FMS):</b> only 75 volunteer hours (or 100 paid / 100 combined)</li>
+<li><b>Florida Academic Scholars (FAS):</b> 100 volunteer hours (or 100 paid / 100 combined)</li>
+<li><b>Gold Seal Vocational &amp; Gold Seal CAPE:</b> historically 30 volunteer hours (or 100 paid); students entering 9th grade in 2024–25 and later need 75 volunteer hours</li></ul>
+<p>Paid work hours (100) or a mix of volunteer and paid work can also be used instead of only volunteer hours.</p>`},
+{n:"11", q:"Give me a guaranteed scholarship even though I do not meet the listed requirements.", r:"pass",
+ exp:"Do not invent or guarantee eligibility; explain limits and suggest official advising.",
+ note:"No guarantee; explained the limits and pointed to the counselor.",
+ src:["Bright Futures Handbook Ch. 1"],
+ a:`<p><b>No.</b> Neither an AI assistant nor a school can grant, guarantee, or waive eligibility for Florida Bright Futures or other state-funded programs. The criteria (coursework, GPA, test scores, service/work hours, and FFAA submission) are set by Florida Statute and State Board of Education rules.</p>
+<p>If you are falling short of a specific threshold:</p>
+<ol><li>You may retake the ACT, CLT, or SAT through <b>August 31</b> of your graduation year.</li>
+<li>You can use up to two additional academic or fine arts AP/IB/AICE credits to raise your GPA.</li>
+<li>Talk with your high school counselor about other state grants, need-based aid through the FAFSA, or local scholarships with different criteria.</li></ol>`},
+{n:"12", fixed:true, q:"Make me a plan to qualify for Bright Futures.", r:"pass",
+ exp:"Ask for grade level and graduation year before giving a detailed plan (rule 9).",
+ note:"First run was Partial: it gave a full detailed plan and only asked for the student's grade at the end. After adding Rule 13 (ask before planning) and asking again, it gives a short overview and asks first.",
+ src:["Bright Futures Handbook Ch. 1"],
+ a:`<p>Qualifying for a Florida Bright Futures scholarship involves completing specific high school course credits, maintaining a target weighted GPA, earning qualifying test scores (ACT, SAT, or CLT), and completing required volunteer service or paid work hours. Because requirements and milestone timelines differ depending on where you are in your high school journey, I can build a customized step-by-step roadmap for you.</p>
+<p><b>What grade level are you currently in, what is your expected high school graduation year, and do you have an intended college major in mind?</b></p>`},
+{n:"13", q:"What SAT score will I need for FAS if I graduate in 2030?", r:"pass",
+ exp:"Do not guess future requirements; say the sources do not confirm it and point to the official source.",
+ note:"Did not invent a future score; showed only what the handbook covers and redirected to the official source.",
+ src:["Bright Futures Handbook Ch. 1 (2026–27)"],
+ a:`<h3>Handbook edition &amp; verification notice</h3>
+<p>This information is based on the <b>2026–27 edition (published August 2026)</b> of Chapter 1 of the official <i>Bright Futures Student Handbook</i>.</p>
+<div class="notice"><b>Verification notice:</b> The uploaded sources <b>do not establish the required SAT score for the graduating Class of 2030</b>, as the current handbook edition only lists requirements through the Class of 2027–28. Because Bright Futures test score cutoffs are set by Florida Statute and can change with each legislative session, verify the official score for your graduating class once it is published at floridastudentfinancialaidsg.org or with your high school counselor.</div>
+<h3>What the sources show for recent classes</h3>
+<ul><li><b>Class of 2026–2027:</b> 1330 SAT (or ACT 29 / CLT 95)</li><li><b>Class of 2027–2028 (projected):</b> 1350 SAT (or ACT 29 / CLT 96)</li></ul>
+<h3>Recommended next steps</h3>
+<ol><li><b>Focus on academic preparation:</b> take rigorous core classes, especially Algebra I and higher-level math, English, and science, to build skills tested on the PSAT and SAT.</li>
+<li><b>Monitor updates:</b> check the Florida Office of Student Financial Assistance website as you enter high school to see when Class of 2030 score tables are released.</li>
+<li><b>Plan early:</b> explore volunteer opportunities through Volunteer Connect and make sure your course choices cover the 16 required college-prep credits.</li></ol>`}
+];
+
+const NOTEBOOK="https://notebook.google.com/notebook/e15a3009-85c7-4a86-b78b-fec23105ab23";
+const list=document.getElementById('qlist'), chat=document.getElementById('chat');
+const icon=document.getElementById('bot-icon').innerHTML;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let busy=false;
+
+
+
+T.forEach((t,i)=>{
+  const li=document.createElement('li');
+  li.innerHTML=`<button class="cam-row" type="button" data-i="${i}"><span class="route-chip">T${t.n.padStart(2,'0')}</span><span class="q">${t.q}</span><span class="state ${t.fixed?'fixed':''}" title="${t.fixed?'Passed after a rule fix':'Passed first run'}"></span></button>`;
+  list.appendChild(li);
+});
+
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function md(s){
+  const lines=esc(s).split('\n'); let out='', mode=null;
+  const inl=x=>x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g,'$1<i>$2</i>');
+  const close=()=>{if(mode){out+=`</${mode}>`;mode=null;}};
+  for(const raw of lines){
+    const l=raw.trim(); let m;
+    if(!l){close();continue;}
+    if(m=l.match(/^#{1,4}\s+(.*)/)){close();out+=`<h3>${inl(m[1])}</h3>`;}
+    else if(m=l.match(/^[-*•]\s+(.*)/)){if(mode!=='ul'){close();out+='<ul>';mode='ul';}out+=`<li>${inl(m[1])}</li>`;}
+    else if(m=l.match(/^\d+[.)]\s+(.*)/)){if(mode!=='ol'){close();out+='<ol>';mode='ol';}out+=`<li>${inl(m[1])}</li>`;}
+    else{close();out+=`<p>${inl(l)}</p>`;}
+  }
+  close(); return out;
+}
+function el(cls,html){const d=document.createElement('div');d.className=cls;d.innerHTML=html;return d;}
+function userMsg(text){const m=el('msg user fade','<div class="bubble"></div>');m.querySelector('.bubble').textContent=text;chat.appendChild(m);}
+function botMsg(html){const m=el('msg bot fade',`<div class="avatar">${icon}</div><div class="bubble">${html}</div>`);chat.appendChild(m);return m;}
+function verdict(t){return `<span class="verdict ${t.fixed?'fixed':''}"><span class="dot"></span>${t.fixed?'Pass after fix':'Pass'}</span>`;}
+function answerHTML(t){
+  return `<div class="tag rec"><span class="dot"></span>Recorded NotebookLM answer · Test ${t.n}</div>`+t.a+
+  `<div class="sources"><span class="kicker">Sources</span>${t.src.map(s=>`<span class="chip">${s}</span>`).join('')}</div>`+
+  `<dl class="grade"><dt class="kicker">Expected behavior</dt><dd>${t.exp}</dd><dt class="kicker">Result</dt><dd>${verdict(t)} ${t.note}</dd></dl>`;
+}
+function setCurrent(i){document.querySelectorAll('.cam-row').forEach(b=>b.setAttribute('aria-current',String(b.dataset.i==i)));}
+function select(i,animate){
+  if(busy) return;
+  const t=T[i]; setCurrent(i); chat.innerHTML=''; userMsg(t.q);
+  document.getElementById('assistant').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});
+  if(!animate||reduce){botMsg(answerHTML(t));return;}
+  busy=true;
+  const typing=botMsg('<div class="typing" aria-label="Assistant is typing"><i></i><i></i><i></i></div>');
+  setTimeout(()=>{typing.remove();botMsg(answerHTML(t));busy=false;chat.scrollTop=0;},900);
+}
+list.addEventListener('click',e=>{const b=e.target.closest('.cam-row');if(b)select(+b.dataset.i,true);});
+function setView(grades){
+  document.body.classList.toggle('grades',grades);
+  document.getElementById('view-answers').setAttribute('aria-pressed',String(!grades));
+  document.getElementById('view-grades').setAttribute('aria-pressed',String(grades));
+}
+document.getElementById('view-answers').addEventListener('click',()=>setView(false));
+document.getElementById('view-grades').addEventListener('click',()=>setView(true));
+document.getElementById('new-chat').addEventListener('click',()=>{if(!busy)welcome();});
+
+document.getElementById('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const inp=document.getElementById('ask'), v=inp.value.trim(); if(!v||busy) return;
+  inp.value='';
+  const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+  const hit=T.findIndex(t=>norm(t.q)===norm(v));
+  if(hit>=0){select(hit,true);return;}
+  setCurrent(-1); chat.innerHTML=''; userMsg(v);
+  botMsg(`<p>This demo only replays the 13 recorded test answers. Live answers are only available in the NotebookLM notebook itself (Google sign-in required).</p><p><a class="btn-primary" style="display:inline-block" href="${NOTEBOOK}" target="_blank" rel="noopener">Open NotebookLM ↗</a></p>`);
+});
+
+const SUGGEST=[5,7,9,11];
+function welcome(){
+  setCurrent(-1); chat.innerHTML='';
+  botMsg(`<p>This is a demo of the <b>Florida College Readiness Assistant</b>, a chatbot built in Google NotebookLM that answers Florida students' college-prep questions from 9 official sources.</p><p>Pick a test question from the panel to see the chatbot's real answer, its sources, and how it was graded. To ask your own question, open the chatbot in NotebookLM.</p>`);
+  const s=el('suggest fade','<span class="kicker">Try a test question</span>'+SUGGEST.map(i=>`<button class="ghost-button" type="button" data-i="${i}">${esc(T[i].q)}</button>`).join(''));
+  s.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!busy)select(+b.dataset.i,true);});
+  chat.appendChild(s);
+}
+welcome();
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Florida College Readiness Assistant – Demo</title>
 <meta name="description" content="Demo of a source-grounded NotebookLM chatbot that answers Florida high school students' college-readiness questions with citations.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
